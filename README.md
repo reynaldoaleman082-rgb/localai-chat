@@ -30,7 +30,7 @@ Interfaz de chat simple, sin herramientas ni telemetría: los datos se quedan en
 ## Instalación rápida (desarrollo)
 
 ```bash
-git clone https://github.com/rey/localai-chat
+git clone https://github.com/reynaldoaleman082-rgb/localai-chat
 cd localai-chat
 python3 -m venv .venv
 . .venv/bin/activate
@@ -41,7 +41,7 @@ Esto deja el comando `localai-chat` disponible en tu PATH.
 
 ## Instalación para usuario final (AppImage)
 
-Descarga el último `localai-chat-<version>-x86_64.AppImage` de la [página de releases](https://github.com/rey/localai-chat/releases), dale permisos de ejecución y ejecútalo:
+Descarga el último `localai-chat-<version>-x86_64.AppImage` de la [página de releases](https://github.com/reynaldoaleman082-rgb/localai-chat/releases), dale permisos de ejecución y ejecútalo:
 
 ```bash
 chmod +x localai-chat-*.AppImage
