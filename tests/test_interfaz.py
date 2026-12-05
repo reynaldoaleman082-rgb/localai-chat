@@ -14,7 +14,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 # Los ajustes de Qt deben ir a una carpeta temporal: nunca a la del usuario.
-_AJUSTES_TMP = tempfile.TemporaryDirectory(prefix="ollama-chat-qt-ajustes-")
+_AJUSTES_TMP = tempfile.TemporaryDirectory(prefix="localai-chat-qt-ajustes-")
 os.environ["XDG_CONFIG_HOME"] = _AJUSTES_TMP.name
 import atexit
 atexit.register(_AJUSTES_TMP.cleanup)
@@ -96,7 +96,7 @@ class BaseInterfaz(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.app = QApplication.instance() or QApplication(sys.argv)
-        cls.app.setApplicationName("Ollama Chat")
+        cls.app.setApplicationName("LocalAI Chat")
         cls.app.setOrganizationName("rey")
         # Los ajustes se guardan en un archivo temporal, no en el del usuario.
         cls._ajustes_tmp = tempfile.TemporaryDirectory()

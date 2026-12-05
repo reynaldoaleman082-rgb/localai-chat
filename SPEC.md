@@ -1,4 +1,4 @@
-# Especificación · Ollama Chat
+# Especificación · LocalAI Chat
 
 ## Qué es
 

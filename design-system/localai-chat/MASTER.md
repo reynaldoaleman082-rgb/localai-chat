@@ -6,7 +6,7 @@
 
 ---
 
-**Project:** Ollama Chat
+**Project:** LocalAI Chat
 **Generated:** 2026-12-04 17:11:41
 **Category:** AI/Chatbot Platform
 **Token files:** `tokens.json` (W3C Design Tokens Community Group JSON).
