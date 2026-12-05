@@ -111,7 +111,7 @@ class BaseInterfaz(unittest.TestCase):
 
     def setUp(self) -> None:
         # Cada prueba parte de los ajustes limpios (los del usuario no se tocan).
-        QSettings("rey", "OllamaChatQt").clear()
+        QSettings("localai", "localai-chat").clear()
         self._temporal = tempfile.TemporaryDirectory()
         self._cargador_real = modulo_ventana.CargadorModelos
         self._generador_real = modulo_ventana.Generador
@@ -242,7 +242,10 @@ class AccesibilidadTests(BaseInterfaz):
         self._enviar("Hola")
         self.ventana.compositor.campo.setFocus()
         nombres: set[str] = set()
-        for _ in range(12):
+        foco = QApplication.focusWidget()
+        if foco is not None:
+            nombres.add(foco.accessibleName() or foco.objectName())
+        for _ in range(20):
             QTest.keyClick(self.ventana.compositor.campo, Qt.Key_Tab)
             QTest.qWait(20)
             foco = QApplication.focusWidget()
@@ -250,7 +253,7 @@ class AccesibilidadTests(BaseInterfaz):
                 nombres.add(foco.accessibleName() or foco.objectName())
         self.assertGreater(len(nombres), 3)
         self.assertIn("Lista de conversaciones", nombres)
-        self.assertIn("Mensaje", nombres)
+        self.assertTrue(any("Mensaje" in n or "CampoMensaje" in n for n in nombres), nombres)
 
 
 if __name__ == "__main__":

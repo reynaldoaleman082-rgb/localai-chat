@@ -1,0 +1,91 @@
+name: appimage
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias del sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libegl1 libxkbcommon0 libxcb-cursor0 libxcb-icccm4 \
+            libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-xinerama0 libxcb-xfixes0 libgl1 libglib2.0-0 \
+            fuse libfuse2 wget file patchelf desktop-file-utils
+
+      - name: Instalar dependencias Python
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller PySide6
+          python -m pip install -e .
+
+      - name: Construir binario con PyInstaller
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name localai-chat \
+            --add-data "icono.png:." \
+            --add-data "icono.svg:." \
+            --hidden-import localai_chat.backends \
+            localai_chat/app.py
+          ls -la dist/localai-chat/
+
+      - name: Preparar AppDir
+        run: |
+          set -eux
+          APPDIR=AppDir
+          mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
+          cp -r dist/localai-chat/* "$APPDIR/usr/bin/"
+          # entrypoint wrapper
+          cat > "$APPDIR/AppRun" << 'AR'
+          #!/bin/bash
+          HERE="$(dirname "$(readlink -f "$0")")"
+          export QT_PLUGIN_PATH="$HERE/usr/bin/PySide6/Qt/plugins${QT_PLUGIN_PATH:+:$QT_PLUGIN_PATH}"
+          export LD_LIBRARY_PATH="$HERE/usr/bin:$HERE/usr/bin/PySide6/Qt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          exec "$HERE/usr/bin/localai-chat" "$@"
+          AR
+          chmod +x "$APPDIR/AppRun"
+          cp icono.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/localai-chat.png"
+          cp icono.png "$APPDIR/localai-chat.png"
+          cp localai-chat.desktop "$APPDIR/localai-chat.desktop"
+          cp localai-chat.desktop "$APPDIR/usr/share/applications/localai-chat.desktop"
+          # desktop debe usar AppRun name
+          sed -i 's|^Exec=.*|Exec=localai-chat|' "$APPDIR/localai-chat.desktop"
+          sed -i 's|^Exec=.*|Exec=localai-chat|' "$APPDIR/usr/share/applications/localai-chat.desktop"
+
+      - name: Construir AppImage
+        run: |
+          set -eux
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage -O linuxdeploy
+          chmod +x linuxdeploy
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ]; then VERSION="0.1.0"; fi
+          ./linuxdeploy --appdir AppDir --output appimage -d AppDir/localai-chat.desktop -i AppDir/localai-chat.png
+          ls -la *.AppImage
+          # nombre estable
+          for f in *.AppImage; do mv "$f" "localai-chat-${VERSION}-x86_64.AppImage"; break; done
+          ls -la localai-chat-*.AppImage
+
+      - name: Subir artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: localai-chat-appimage
+          path: localai-chat-*-x86_64.AppImage
+
+      - name: Publicar release (solo tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: localai-chat-*-x86_64.AppImage
+          generate_release_notes: true

@@ -21,6 +21,11 @@ from PySide6.QtCore import (
 )
 from PySide6.QtGui import QCloseEvent, QGuiApplication, QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
     QFrame,
     QHBoxLayout,
     QInputDialog,
@@ -33,6 +38,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSizePolicy,
+    QSpinBox,
     QStackedWidget,
     QVBoxLayout,
     QWidget,
@@ -41,7 +47,11 @@ from PySide6.QtWidgets import (
 from .almacen import Almacen
 from .iconos import icono
 from .modelo import Conversacion
-from .ollama import URL_BASE, CargadorModelos, Generador
+from .backends import BACKENDS, crear_backend, CargadorModelos as _CargadorModelos, GeneradorBase
+
+# Compatibilidad con pruebas/monkeypatch
+Generador = GeneradorBase
+CargadorModelos = _CargadorModelos
 from .tema import TEMAS, aplicar_tema, movimiento_reducido
 from .widgets import (
     BarraCompositor,
@@ -63,7 +73,7 @@ class Ventana(QMainWindow):
         super().__init__()
         self.app = app
         self.almacen = almacen or Almacen.predeterminado()
-        self.ajustes = QSettings("rey", "OllamaChatQt")
+        self.ajustes = QSettings("localai", "localai-chat")
 
         self.conversaciones = self.almacen.cargar()
         self.actual: Conversacion | None = None
@@ -72,9 +82,16 @@ class Ventana(QMainWindow):
         self._modelo_preferido = str(self.ajustes.value("modelo", "") or "")
         self._tema = self._tema_inicial()
 
-        self.generador: Generador | None = None
+        # Backend activo
+        nombre_backend = str(self.ajustes.value("backend", "ollama") or "ollama")
+        host = str(self.ajustes.value("host", "") or "")
+        puerto = int(self.ajustes.value("puerto", 0) or 0)
+        api_key = str(self.ajustes.value("api_key", "") or "")
+        self.backend = crear_backend(nombre_backend, host=host, puerto=puerto or None, api_key=api_key)
+
+        self.generador: GeneradorBase | None = None
         self._cargador: CargadorModelos | None = None
-        self._retirados: list[Generador] = []
+        self._retirados: list[GeneradorBase] = []
         self._generando = False
         self._deteniendo = False
         self._buffer = ""
@@ -223,6 +240,29 @@ class Ventana(QMainWindow):
         self.titulo_cabecera.setObjectName("TituloCabecera")
         fila.addWidget(self.titulo_cabecera, 1)
 
+        etiqueta_backend = QLabel("Backend")
+        etiqueta_backend.setObjectName("TextoSuave")
+        fila.addWidget(etiqueta_backend)
+
+        self.combo_backend = QComboBox()
+        self.combo_backend.setObjectName("ComboBackend")
+        self.combo_backend.setMinimumWidth(140)
+        self.combo_backend.setAccessibleName("Backend activo")
+        for clave, cls in BACKENDS.items():
+            self.combo_backend.addItem(cls.etiqueta, clave)
+        idx = self.combo_backend.findData(self.backend.nombre)
+        if idx >= 0:
+            self.combo_backend.setCurrentIndex(idx)
+        self.combo_backend.currentIndexChanged.connect(self._cambiar_backend)
+        fila.addWidget(self.combo_backend)
+
+        self.boton_ajustes = QPushButton("Ajustes")
+        self.boton_ajustes.setObjectName("BotonSecundario")
+        self.boton_ajustes.setCursor(Qt.PointingHandCursor)
+        self.boton_ajustes.setAccessibleName("Abrir preferencias del backend")
+        self.boton_ajustes.clicked.connect(self._abrir_ajustes)
+        fila.addWidget(self.boton_ajustes)
+
         etiqueta_modelo = QLabel("Modelo")
         etiqueta_modelo.setObjectName("TextoSuave")
         fila.addWidget(etiqueta_modelo)
@@ -231,7 +271,7 @@ class Ventana(QMainWindow):
         self.combo_modelo.setObjectName("ComboModelo")
         self.combo_modelo.setMinimumWidth(200)
         self.combo_modelo.setMaximumWidth(280)
-        self.combo_modelo.setAccessibleName("Modelo de Ollama")
+        self.combo_modelo.setAccessibleName("Modelo activo")
         self.combo_modelo.setToolTip("Modelo activo")
         self.combo_modelo.currentTextChanged.connect(self._cambiar_modelo)
         fila.addWidget(self.combo_modelo)
@@ -334,7 +374,7 @@ class Ventana(QMainWindow):
         if self._cargador is not None and self._cargador.isRunning():
             return
         self.boton_refrescar.setEnabled(False)
-        cargador = CargadorModelos(URL_BASE, self)
+        cargador = CargadorModelos(self.backend, self)
         self._cargador = cargador
         cargador.listos.connect(self._modelos_listos)
         cargador.fallo.connect(self._modelos_fallo)
@@ -396,8 +436,74 @@ class Ventana(QMainWindow):
                 self.combo_modelo.setEnabled(False)
         self._mostrar_banner(
             "conexion",
-            f"No puedo conectar con Ollama en {URL_BASE}. {mensaje}",
+            f"{self.backend.descripcion_error_conexion()} {mensaje}",
         )
+
+    def _cambiar_backend(self, indice: int) -> None:
+        nombre = str(self.combo_backend.itemData(indice) or "ollama")
+        if nombre == self.backend.nombre:
+            return
+        # guardar backend actual
+        self.ajustes.setValue("backend", nombre)
+        host = str(self.ajustes.value(f"host_{nombre}", "") or "")
+        puerto = int(self.ajustes.value(f"puerto_{nombre}", 0) or 0)
+        api_key = str(self.ajustes.value(f"api_key_{nombre}", "") or "")
+        usar_estilo = self.ajustes.value(f"usar_estilo_{nombre}", None)
+        if isinstance(usar_estilo, str):
+            usar_estilo = usar_estilo.lower() in {"1", "true", "yes"}
+        self.backend = crear_backend(nombre, host=host, puerto=puerto or None, api_key=api_key, usar_estilo=usar_estilo)
+        self.modelos = []
+        self._cargar_modelos()
+
+    def _abrir_ajustes(self) -> None:
+        dialogo = QDialog(self)
+        dialogo.setWindowTitle("Preferencias")
+        layout = QVBoxLayout(dialogo)
+        form = QFormLayout()
+
+        combo = QComboBox()
+        for clave, cls in BACKENDS.items():
+            combo.addItem(cls.etiqueta, clave)
+        idx = combo.findData(self.backend.nombre)
+        if idx >= 0:
+            combo.setCurrentIndex(idx)
+        form.addRow("Backend", combo)
+
+        host = QLineEdit(self.backend.host)
+        form.addRow("Host", host)
+        puerto = QSpinBox()
+        puerto.setRange(1, 65535)
+        puerto.setValue(int(self.backend.puerto))
+        form.addRow("Puerto", puerto)
+        api_key = QLineEdit(self.backend.api_key)
+        api_key.setPlaceholderText("(opcional)")
+        form.addRow("API key", api_key)
+        usar_estilo = QCheckBox("Enviar instrucción de estilo del sistema")
+        usar_estilo.setChecked(bool(getattr(self.backend, "usar_estilo", self.backend.usa_instruccion_estilo)))
+        form.addRow("", usar_estilo)
+
+        layout.addLayout(form)
+        botones = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        layout.addWidget(botones)
+        botones.accepted.connect(dialogo.accept)
+        botones.rejected.connect(dialogo.reject)
+
+        if dialogo.exec() != QDialog.Accepted:
+            return
+        nombre = str(combo.currentData() or "ollama")
+        self.ajustes.setValue("backend", nombre)
+        self.ajustes.setValue(f"host_{nombre}", host.text().strip())
+        self.ajustes.setValue(f"puerto_{nombre}", int(puerto.value()))
+        self.ajustes.setValue(f"api_key_{nombre}", api_key.text().strip())
+        self.ajustes.setValue(f"usar_estilo_{nombre}", bool(usar_estilo.isChecked()))
+        self.backend = crear_backend(nombre, host=host.text().strip(), puerto=int(puerto.value()), api_key=api_key.text().strip(), usar_estilo=usar_estilo.isChecked())
+        # sincronizar combo cabecera
+        idx2 = self.combo_backend.findData(nombre)
+        if idx2 >= 0:
+            with QSignalBlocker(self.combo_backend):
+                self.combo_backend.setCurrentIndex(idx2)
+        self.modelos = []
+        self._cargar_modelos()
 
     def _cambiar_modelo(self, nombre: str) -> None:
         if self._generando or self.actual is None or not nombre:
@@ -749,7 +855,7 @@ class Ventana(QMainWindow):
             if mensaje.rol == "user"
             or (mensaje.rol == "assistant" and mensaje.contenido.strip())
         ]
-        generador = Generador(self.actual.modelo, historial, URL_BASE, self)
+        generador = Generador(self.actual.modelo, historial, self.backend, self)
         self.generador = generador
         generador.fragmento.connect(self._recibir_fragmento)
         generador.terminado.connect(self._generacion_terminada)
@@ -803,7 +909,7 @@ class Ventana(QMainWindow):
             generador.finished.connect(lambda g=generador: self._liberar_hilo(g))
         self._mostrar_banner("generacion", f"Error de Ollama: {mensaje}")
 
-    def _liberar_hilo(self, generador: Generador) -> None:
+    def _liberar_hilo(self, generador: GeneradorBase) -> None:
         if generador in self._retirados:
             self._retirados.remove(generador)
         generador.deleteLater()
@@ -970,7 +1076,7 @@ class Ventana(QMainWindow):
                 self._cargador.quit()
                 self._cargador.wait(500)
 
-        hilos: list[Generador] = []
+        hilos: list[GeneradorBase] = []
         if self.generador is not None:
             hilos.append(self.generador)
         hilos.extend(self._retirados)
