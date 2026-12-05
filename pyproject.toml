@@ -1,0 +1,19 @@
+[project]
+name = "localai-chat"
+version = "0.1.0"
+description = "Cliente de escritorio para chatear con modelos locales (Ollama, LM Studio, vLLM, llama.cpp...)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "PySide6>=6.6",
+]
+
+[project.gui-scripts]
+localai-chat = "localai_chat.app:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["localai_chat*"]

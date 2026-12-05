@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=LocalAI Chat
+Comment=Chatea con tus modelos locales (Ollama, LM Studio, vLLM, llama.cpp...)
+Exec=localai-chat
+Icon=localai-chat
+Terminal=false
+Categories=Network;
+StartupWMClass=localai-chat

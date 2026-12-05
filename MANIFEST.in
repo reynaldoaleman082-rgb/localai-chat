@@ -1,0 +1,7 @@
+include README.md
+include LICENSE
+include localai-chat.desktop
+include icono.png
+include icono.svg
+include lanzar.sh
+recursive-include localai_chat *.py *.svg *.png
