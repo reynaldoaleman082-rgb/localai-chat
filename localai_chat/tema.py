@@ -117,7 +117,7 @@ QListWidget#ListaConversaciones::item:focus { border: 1px solid $foco; }
 #TituloFila { font-size: 13px; font-weight: 500; }
 #SubtituloFila { font-size: 11px; color: $texto_suave; }
 
-QComboBox#ComboModelo {
+QComboBox#ComboModelo, QComboBox#ComboBackend {
     background-color: $superficie;
     border: 1px solid $borde;
     border-radius: 15px;
@@ -125,18 +125,18 @@ QComboBox#ComboModelo {
     min-height: 22px;
 }
 /* La flecha la dibuja ComboModelo: aquí se oculta la nativa. */
-QComboBox#ComboModelo::drop-down {
+QComboBox#ComboModelo, QComboBox#ComboBackend::drop-down {
     width: 0px;
     border: 0px;
 }
-QComboBox#ComboModelo::down-arrow {
+QComboBox#ComboModelo, QComboBox#ComboBackend::down-arrow {
     image: none;
     width: 0px;
     height: 0px;
 }
-QComboBox#ComboModelo:hover { border-color: $borde_fuerte; }
-QComboBox#ComboModelo:focus { border: 1px solid $foco; }
-QComboBox#ComboModelo:disabled { color: $texto_suave; background-color: $superficie_alt; }
+QComboBox#ComboModelo, QComboBox#ComboBackend:hover { border-color: $borde_fuerte; }
+QComboBox#ComboModelo, QComboBox#ComboBackend:focus { border: 1px solid $foco; }
+QComboBox#ComboModelo, QComboBox#ComboBackend:disabled { color: $texto_suave; background-color: $superficie_alt; }
 /* Desplegable propio de los modelos: panel pintado por PopupModelos. */
 #ListaModelos {
     background: transparent;

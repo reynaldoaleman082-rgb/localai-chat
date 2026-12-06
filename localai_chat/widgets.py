@@ -167,7 +167,7 @@ class PopupModelos(QFrame):
     RADIO = 14
     MARGEN = 4
 
-    def __init__(self, combo):
+    def __init__(self, combo, nombre_lista: str = "Modelos disponibles"):
         super().__init__(
             combo, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint
         )
@@ -193,7 +193,7 @@ class PopupModelos(QFrame):
         self.lista.viewport().setMouseTracking(True)
         self.lista.viewport().setAutoFillBackground(False)
         self.lista.setAttribute(Qt.WA_TranslucentBackground, True)
-        self.lista.setAccessibleName("Modelos disponibles")
+        self.lista.setAccessibleName(nombre_lista)
         caja.addWidget(self.lista)
 
         self.lista.itemClicked.connect(self._elegir)
@@ -222,9 +222,21 @@ class PopupModelos(QFrame):
         filas = max(1, min(self.lista.count(), 8))
         alto_lista = filas * DelegadoModelo.ALTO_FILA
         self.lista.setFixedHeight(alto_lista)
-        self.resize(
-            self.combo.width(), alto_lista + 2 * self.MARGEN + 2
+        # El panel nunca es más estrecho que el selector, pero crece si una
+        # opción no cabe: así ningún texto queda recortado.
+        metricas = QFontMetrics(self.lista.font())
+        texto_ancho = max(
+            (
+                metricas.horizontalAdvance(self.combo.itemText(i))
+                for i in range(self.combo.count())
+            ),
+            default=0,
         )
+        ancho = max(
+            self.combo.width(),
+            texto_ancho + 2 * DelegadoModelo.SANGRIA + 2 * self.MARGEN + 12,
+        )
+        self.resize(ancho, alto_lista + 2 * self.MARGEN + 2)
 
         punto = self.combo.mapToGlobal(QPoint(0, self.combo.height() + 4))
         pantalla = self.combo.screen() or QApplication.primaryScreen()
@@ -257,9 +269,9 @@ class ComboModelo(QComboBox):
     filas compactas, así que se reemplaza por PopupModelos.
     """
 
-    def __init__(self, padre=None):
+    def __init__(self, padre=None, nombre_popup: str = "Modelos disponibles"):
         super().__init__(padre)
-        self._popup = PopupModelos(self)
+        self._popup = PopupModelos(self, nombre_popup)
 
     def showPopup(self) -> None:
         if self.isEnabled() and self.count() > 0:

@@ -244,7 +244,7 @@ class Ventana(QMainWindow):
         etiqueta_backend.setObjectName("TextoSuave")
         fila.addWidget(etiqueta_backend)
 
-        self.combo_backend = QComboBox()
+        self.combo_backend = ComboModelo(nombre_popup="Backends disponibles")
         self.combo_backend.setObjectName("ComboBackend")
         self.combo_backend.setMinimumWidth(140)
         self.combo_backend.setAccessibleName("Backend activo")
