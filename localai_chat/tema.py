@@ -124,12 +124,13 @@ QComboBox#ComboModelo, QComboBox#ComboBackend {
     padding: 5px 30px 5px 12px;
     min-height: 22px;
 }
-/* La flecha la dibuja ComboModelo: aquí se oculta la nativa. */
-QComboBox#ComboModelo, QComboBox#ComboBackend::drop-down {
+/* La flecha la dibuja ComboModelo: aquí se oculta la nativa.
+   Ojo: el pseudo-elemento va en cada selector de la lista. */
+QComboBox#ComboModelo::drop-down, QComboBox#ComboBackend::drop-down {
     width: 0px;
     border: 0px;
 }
-QComboBox#ComboModelo, QComboBox#ComboBackend::down-arrow {
+QComboBox#ComboModelo::down-arrow, QComboBox#ComboBackend::down-arrow {
     image: none;
     width: 0px;
     height: 0px;
