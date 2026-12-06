@@ -694,7 +694,7 @@ class BarraCompositor(QFrame):
 
 
 class Bienvenida(QWidget):
-    """Pantalla vacía con saludo y sugerencias."""
+    """Pantalla vacía con el logo y el saludo."""
 
     elegir = Signal(str)
 
@@ -716,42 +716,6 @@ class Bienvenida(QWidget):
         titulo.setAlignment(Qt.AlignCenter)
         caja.addWidget(titulo)
 
-        subtitulo = QLabel(
-            "Pregunta lo que quieras a tus modelos locales. Nada sale de tu equipo."
-        )
-        subtitulo.setObjectName("BienvenidaTexto")
-        subtitulo.setAlignment(Qt.AlignCenter)
-        subtitulo.setWordWrap(True)
-        caja.addWidget(subtitulo)
-
-        caja.addSpacing(10)
-        fila = QHBoxLayout()
-        fila.setSpacing(8)
-        fila.addStretch(1)
-        sugerencias = [
-            (
-                "Explícame un concepto",
-                "Explícame un concepto complejo con un ejemplo sencillo.",
-            ),
-            (
-                "Ayúdame a escribir",
-                "Ayúdame a escribir un correo breve y claro.",
-            ),
-            (
-                "Resume un texto",
-                "Resume el texto que te voy a pegar en tres ideas clave.",
-            ),
-        ]
-        for etiqueta, frase in sugerencias:
-            boton = QPushButton(etiqueta)
-            boton.setObjectName("Sugerencia")
-            boton.setCursor(Qt.PointingHandCursor)
-            boton.setAccessibleName(f"Sugerencia: {etiqueta}")
-            boton.setMaximumWidth(200)
-            boton.clicked.connect(lambda _=False, f=frase: self.elegir.emit(f))
-            fila.addWidget(boton)
-        fila.addStretch(1)
-        caja.addLayout(fila)
         caja.addStretch(2)
 
     def reaplicar_tema(self, tema: str) -> None:
