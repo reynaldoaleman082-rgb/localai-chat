@@ -585,8 +585,8 @@ class CampoMensaje(QPlainTextEdit):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setTabChangesFocus(True)
         self.document().setDocumentMargin(0)
-        self.textChanged.connect(self._ajustar_alto)
-        self._ajustar_alto()
+        # Tamaño único: nunca crece ni encoge con el contenido.
+        self.setFixedHeight(int(self.fontMetrics().lineSpacing() + 12))
 
     def keyPressEvent(self, evento) -> None:
         if evento.key() in (Qt.Key_Return, Qt.Key_Enter) and not (
@@ -596,12 +596,6 @@ class CampoMensaje(QPlainTextEdit):
             evento.accept()
             return
         super().keyPressEvent(evento)
-
-    def _ajustar_alto(self) -> None:
-        lineas = max(1, min(self.document().blockCount(), 6))
-        alto = int(self.fontMetrics().lineSpacing() * lineas + 12)
-        if self.height() != alto:
-            self.setFixedHeight(alto)
 
 
 class BarraCompositor(QFrame):
